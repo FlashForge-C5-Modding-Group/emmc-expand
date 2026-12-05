@@ -1,0 +1,11 @@
+{
+  "id": "emmc-expand",
+  "name": "eMMC expand",
+  "version": "1.0.0",
+  "description": "On a bigger eMMC than stock, grows /usr/data to use all of it.",
+  "homepage": "https://github.com/FlashForge-C5-Modding-Group/emmc-expand",
+  "startup": [
+    { "name": "expand", "exec": "bin/emmc-expand.sh", "type": "once", "delay": 20 }
+  ],
+  "scripts": { "install": "bin/emmc-expand.sh", "update": "bin/emmc-expand.sh" }
+}
