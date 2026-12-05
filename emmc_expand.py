@@ -8,11 +8,12 @@ That is how a bigger eMMC is recognised; on a stock-size eMMC nothing changes.
 On a bigger one the GPT is rewritten with userdata running to the end of the
 eMMC (only that partition's end moves), the kernel is told the new size, and
 the mounted ext4 filesystem is grown in place with resize2fs. If the kernel
-won't take the new size while /usr/data is mounted, the next boot reads the
-new table and the filesystem is grown then.
+won't take the new size while /usr/data is mounted, reboot and run --expand
+again: the next boot reads the new table and the filesystem is grown then.
 
-    emmc_expand.py            check, then expand if the eMMC is bigger
-    emmc_expand.py --check    only report
+Nothing is changed unless asked:
+    emmc_expand.py            only report what --expand would do
+    emmc_expand.py --expand   expand, if the eMMC is bigger
 """
 
 import argparse
@@ -281,19 +282,24 @@ def run(mount, check):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--check', action='store_true', help='only report')
+    ap.add_argument('--expand', action='store_true',
+                    help='expand (without it, only report)')
     ap.add_argument('--mount', default='/usr/data', help=argparse.SUPPRESS)
     args = ap.parse_args()
-    if not args.check and os.geteuid() != 0:
+    check = not args.expand
+    if not check and os.geteuid() != 0:
         log('needs root')
         return 1
     with open(LOCK, 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
-            return run(args.mount, args.check)
+            status = run(args.mount, check)
+            if check:
+                log('nothing was changed; run with --expand to expand')
+            return status
         except Refused as e:
             log('left alone: %s' % e)
-            return 0 if args.check else 1
+            return 0 if check else 1
 
 
 if __name__ == '__main__':

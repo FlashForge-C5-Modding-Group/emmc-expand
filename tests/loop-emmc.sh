@@ -13,8 +13,17 @@ L=$(losetup -fP --show "$W/emmc.img")
 sleep 1
 mkfs.ext4 -q -F "${L}p7"
 mkdir "$W/mnt" && mount "${L}p7" "$W/mnt" && echo kept > "$W/mnt/file"
+tables() {  # both partition table copies and the kernel's size of p7
+    { dd if="$W/emmc.img" bs=512 count=34 status=none
+      dd if="$W/emmc.img" bs=512 skip=$(( (16 << 21) - 33 )) status=none; } | md5sum
+    cat "/sys/class/block/$(basename "$L")p7/size"
+}
+before=$(tables)
 python3 "$HERE/emmc_expand.py" --mount "$W/mnt"
-python3 "$HERE/emmc_expand.py" --mount "$W/mnt"
+[ "$before" = "$(tables)" ]
+echo "plain run changed nothing"
+python3 "$HERE/emmc_expand.py" --expand --mount "$W/mnt"
+python3 "$HERE/emmc_expand.py" --expand --mount "$W/mnt"
 df -h "$W/mnt" | tail -1
 [ "$(cat "$W/mnt/file")" = kept ]
 umount "$W/mnt"
